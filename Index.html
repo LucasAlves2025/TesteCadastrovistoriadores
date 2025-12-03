@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cadastro de Vistoriadores Veiculares</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Inter Font -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f7f7;
+        }
+        /* Estilo para garantir que a tabela seja facilmente lida em telas pequenas */
+        #surveyorsTable thead {
+            background-color: #1e3a8a; /* Azul escuro */
+        }
+        /* Garantindo largura mínima para colunas importantes em telas pequenas/médias */
+        #surveyorsTable th:nth-child(1), 
+        #surveyorsTable td:nth-child(1) {
+            min-width: 150px; 
+        }
+        #surveyorsTable th:nth-child(5), 
+        #surveyorsTable td:nth-child(5) {
+            min-width: 180px; /* Localidade */
+        }
+        #surveyorsTable th:nth-child(7), 
+        #surveyorsTable td:nth-child(7) {
+            min-width: 120px; /* Ações */
+        }
+    </style>
+    <!-- SheetJS CDN for Excel export -->
+    <script src="https://unpkg.com/xlsx/dist/xlsx.full.min.js"></script>
+    <!-- Firebase Imports (A ser carregado via type="module") -->
+</head>
+<body>
+
+<div id="app" class="min-h-screen p-4 md:p-8">
+    <header class="mb-8 text-center">
+        <h1 class="text-4xl font-extrabold text-blue-800 tracking-tight">Gerenciamento de Vistoriadores</h1>
+        <p class="mt-2 text-gray-600">Sistema de Cadastro e Relatórios Automáticos</p>
+        <div id="auth-status" class="mt-4 p-2 text-xs bg-blue-100 text-blue-700 rounded-lg">
+            Aguardando autenticação...
+        </div>
+    </header>
+
+    <!-- Navegação / Seleção de Tela -->
+    <nav class="flex justify-center space-x-4 mb-8">
+        <button onclick="showSection('cadastro')" id="nav-cadastro"
+            class="px-6 py-2 rounded-full font-medium transition duration-300 bg-blue-600 text-white hover:bg-blue-700 shadow-lg">
+            Novo Cadastro
+        </button>
+        <button onclick="showSection('admin')" id="nav-admin"
+            class="px-6 py-2 rounded-full font-medium transition duration-300 bg-white text-blue-600 border border-blue-600 hover:bg-blue-50">
+            Painel Administrativo
+        </button>
+    </nav>
+
+    <!-- SEÇÃO DE CADASTRO -->
+    <section id="cadastro" class="max-w-4xl mx-auto bg-white p-6 md:p-10 rounded-xl shadow-2xl transition-all duration-300">
+        <h2 class="text-3xl font-semibold mb-6 text-gray-800 border-b pb-2">Cadastro de Vistoriadores</h2>
+        <form id="cadastroForm" class="space-y-6">
+
+            <!-- DADOS PESSOAIS -->
+            <div class="space-y-4 p-4 border rounded-lg bg-gray-50">
+                <h3 class="text-xl font-medium text-blue-600">1. Dados Pessoais</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label for="nome" class="block text-sm font-medium text-gray-700">Nome Completo <span class="text-red-500">*</span></label>
+                        <input type="text" id="nome" name="nome" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-3 border focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label for="cpfCnpj" class="block text-sm font-medium text-gray-700">CPF ou CNPJ <span class="text-red-500">*</span></label>
+                        <input type="text" id="cpfCnpj" name="cpfCnpj" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-3 border focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label for="email" class="block text-sm font-medium text-gray-700">E-mail <span class="text-red-500">*</span></label>
+                        <input type="email" id="email" name="email" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-3 border focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label for="telefones" class="block text-sm font-medium text-gray-700">Telefones (Separados por vírgula) <span class="text-red-500">*</span></label>
+                        <input type="text" id="telefones" name="telefones" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-3 border focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                </div>
+            </div>
+
+            <!-- ENDEREÇO -->
+            <div class="space-y-4 p-4 border rounded-lg bg-gray-50">
+                <h3 class="text-xl font-medium text-blue-600">2. Endereço</h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label for="cep" class="block text-sm font-medium text-gray-700">CEP <span class="text-red-500">*</span></label>
+                        <input type="text" id="cep" name="cep" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-3 border focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label for="estado" class="block text-sm font-medium text-gray-700">Estado <span class="text-red-500">*</span></label>
+                        <input type="text" id="estado" name="estado" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-3 border focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label for="cidade" class="block text-sm font-medium text-gray-700">Cidade <span class="text-red-500">*</span></label>
+                        <input type="text" id="cidade" name="cidade" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-3 border focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label for="bairro" class="block text-sm font-medium text-gray-700">Bairro <span class="text-red-500">*</span></label>
+                        <input type="text" id="bairro" name="bairro" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-3 border focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label for="rua" class="block text-sm font-medium text-gray-700">Rua / Avenida <span class="text-red-500">*</span></label>
+                        <input type="text" id="rua" name="rua" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-3 border focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label for="numero" class="block text-sm font-medium text-gray-700">Número <span class="text-red-500">*</span></label>
+                        <input type="text" id="numero" name="numero" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-3 border focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                </div>
+            </div>
+
+            <!-- DADOS BANCÁRIOS E FISCAIS -->
+            <div class="space-y-4 p-4 border rounded-lg bg-gray-50">
+                <h3 class="text-xl font-medium text-blue-600">3. Pagamento e Fiscal</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label for="banco" class="block text-sm font-medium text-gray-700">Banco <span class="text-red-500">*</span></label>
+                        <input type="text" id="banco" name="banco" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-3 border focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label for="agencia" class="block text-sm font-medium text-gray-700">Agência <span class="text-red-500">*</span></label>
+                        <input type="text" id="agencia" name="agencia" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-3 border focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label for="conta" class="block text-sm font-medium text-gray-700">Conta <span class="text-red-500">*</span></label>
+                        <input type="text" id="conta" name="conta" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-3 border focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label for="titular" class="block text-sm font-medium text-gray-700">Nome do Titular <span class="text-red-500">*</span></label>
+                        <input type="text" id="titular" name="titular" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-3 border focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div class="md:col-span-2">
+                        <label for="chavePix" class="block text-sm font-medium text-gray-700">Chave Pix <span class="text-red-500">*</span></label>
+                        <input type="text" id="chavePix" name="chavePix" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-3 border focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                </div>
+
+                <div class="flex items-center space-x-6">
+                    <label class="text-sm font-medium text-gray-700">Emite Nota Fiscal? <span class="text-red-500">*</span></label>
+                    <div class="flex items-center space-x-4">
+                        <label class="inline-flex items-center">
+                            <input type="radio" name="emiteNf" value="Sim" required class="form-radio text-blue-600 h-4 w-4">
+                            <span class="ml-2 text-gray-700">Sim</span>
+                        </label>
+                        <label class="inline-flex items-center">
+                            <input type="radio" name="emiteNf" value="Não" class="form-radio text-blue-600 h-4 w-4">
+                            <span class="ml-2 text-gray-700">Não</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CNAES E OBSERVAÇÕES -->
+            <div class="space-y-4 p-4 border rounded-lg bg-gray-50">
+                <h3 class="text-xl font-medium text-blue-600">4. Detalhes Adicionais</h3>
+                <div>
+                    <label for="cnaes" class="block text-sm font-medium text-gray-700">Lista de CNAEs (Separados por vírgula)</label>
+                    <textarea id="cnaes" name="cnaes" rows="2" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-3 border focus:ring-blue-500 focus:border-blue-500"></textarea>
+                </div>
+                <div>
+                    <label for="observacoes" class="block text-sm font-medium text-gray-700">Observações / Detalhes</label>
+                    <textarea id="observacoes" name="observacoes" rows="3" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-3 border focus:ring-blue-500 focus:border-blue-500"></textarea>
+                </div>
+            </div>
+
+            <!-- Botão de Ação -->
+            <button type="submit" id="submitButton"
+                class="w-full flex justify-center py-3 px-4 border border-transparent rounded-xl shadow-lg text-lg font-bold text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 transition duration-150 ease-in-out transform hover:scale-[1.01]">
+                Salvar Cadastro
+            </button>
+            <div id="messageBox" class="text-center p-3 rounded-lg hidden"></div>
+        </form>
+    </section>
+
+    <!-- SEÇÃO PAINEL ADMINISTRATIVO -->
+    <section id="admin" class="max-w-6xl mx-auto bg-white p-6 md:p-10 rounded-xl shadow-2xl hidden transition-all duration-300">
+        <h2 class="text-3xl font-semibold mb-6 text-gray-800 border-b pb-2">Painel Administrativo</h2>
+
+        <div class="flex flex-col md:flex-row justify-between items-center mb-6 space-y-4 md:space-y-0">
+            <div class="flex items-center space-x-4">
+                <h3 class="text-2xl font-bold text-blue-600">Total de Cadastros: <span id="totalCount" class="text-3xl font-extrabold ml-2">0</span></h3>
+            </div>
+            <button onclick="exportToExcel()"
+                class="px-6 py-3 rounded-xl shadow-md text-white font-bold bg-purple-600 hover:bg-purple-700 focus:outline-none transition duration-150 ease-in-out flex items-center space-x-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clip-rule="evenodd" />
+                </svg>
+                <span>Exportar para Excel (.xlsx)</span>
+            </button>
+        </div>
+
+        <!-- FILTROS -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 mb-6 p-4 border rounded-lg bg-gray-100">
+            <select id="filterEstado" onchange="filterCidade.value=''" class="p-3 border rounded-md focus:ring-blue-500 focus:border-blue-500">
+                <option value="">Filtrar por Estado (Todos)</option>
+            </select>
+            <select id="filterCidade" class="p-3 border rounded-md focus:ring-blue-500 focus:border-blue-500">
+                <option value="">Filtrar por Cidade (Todas)</option>
+            </select>
+            <select id="filterNf" class="p-3 border rounded-md focus:ring-blue-500 focus:border-blue-500">
+                <option value="">Emite Nota Fiscal? (Ambos)</option>
+                <option value="Sim">Sim</option>
+                <option value="Não">Não</option>
+            </select>
+            <button onclick="clearFilters()" class="px-4 py-2 rounded-lg text-white font-bold bg-gray-500 hover:bg-gray-600 transition duration-150 ease-in-out">
+                Limpar Filtros
+            </button>
+        </div>
+
+        <!-- TABELA DE VISTORIADORES -->
+        <div class="overflow-x-auto rounded-lg shadow-inner border border-gray-200">
+            <table class="min-w-full divide-y divide-gray-200" id="surveyorsTable">
+                <thead class="bg-blue-800 text-white sticky top-0">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Nome</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">CPF/CNPJ</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">E-mail</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">NF?</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Localidade</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Cadastro</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Ações</th>
+                    </tr>
+                </thead>
+                <tbody id="surveyorsTableBody" class="bg-white divide-y divide-gray-200">
+                    <!-- Linhas de dados serão inseridas aqui pelo JS -->
+                </tbody>
+            </table>
+            <div id="loadingMessage" class="p-4 text-center text-gray-500 hidden">Carregando dados...</div>
+            <div id="noDataMessage" class="p-4 text-center text-gray-500 hidden">Nenhum vistoriador cadastrado ou encontrado com os filtros aplicados.</div>
+        </div>
+    </section>
+
+</div>
+
+<!-- FIREBASE E LÓGICA DO APP -->
+<script type="module">
+    // Importações do Firebase SDK
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, addDoc, deleteDoc, onSnapshot, collection, query, serverTimestamp, setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // Variáveis Globais (Fornecidas pelo ambiente Canvas)
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+    const firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
+    const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+    let app;
+    let db;
+    let auth;
+    let userId = null;
+    let isAuthReady = false;
+    let allSurveyorsData = [];
+
+    const authStatusEl = document.getElementById('auth-status');
+    const cadastroSection = document.getElementById('cadastro');
+    const adminSection = document.getElementById('admin');
+    const messageBox = document.getElementById('messageBox');
+    const submitButton = document.getElementById('submitButton');
+    const totalCountEl = document.getElementById('totalCount');
+    const tableBodyEl = document.getElementById('surveyorsTableBody');
+    const loadingMessageEl = document.getElementById('loadingMessage');
+    const noDataMessageEl = document.getElementById('noDataMessage');
+    const filterEstadoEl = document.getElementById('filterEstado');
+    const filterCidadeEl = document.getElementById('filterCidade');
+    const filterNfEl = document.getElementById('filterNf');
+
+    // Função para mostrar a seção correta e atualizar a navegação
+    // Anexando ao objeto window para ser acessível pelo onclick no HTML
+    window.showSection = function(sectionId) {
+        cadastroSection.classList.add('hidden');
+        adminSection.classList.add('hidden');
+        document.getElementById(sectionId).classList.remove('hidden');
+
+        // Atualizar estilos dos botões de navegação
+        document.getElementById('nav-cadastro').className = 'px-6 py-2 rounded-full font-medium transition duration-300 ' + (sectionId === 'cadastro' ? 'bg-blue-600 text-white hover:bg-blue-700 shadow-lg' : 'bg-white text-blue-600 border border-blue-600 hover:bg-blue-50');
+        document.getElementById('nav-admin').className = 'px-6 py-2 rounded-full font-medium transition duration-300 ' + (sectionId === 'admin' ? 'bg-blue-600 text-white hover:bg-blue-700 shadow-lg' : 'bg-white text-blue-600 border border-blue-600 hover:bg-blue-50');
+    }
+
+    // Inicialização do Firebase e Autenticação
+    try {
+        setLogLevel('debug');
+        app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+        auth = getAuth(app);
+
+        // Ouve a mudança de estado de autenticação
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                userId = user.uid;
+                // Exibe o ID do usuário para depuração
+                authStatusEl.textContent = `Autenticado. User ID: ${userId}. Use o Painel Administrativo para gerenciar dados.`;
+                isAuthReady = true;
+                // Inicia o listener de dados após a autenticação
+                setupFirestoreListener();
+            } else {
+                authStatusEl.textContent = 'Autenticação concluída. Faça login para gerenciar dados.';
+                isAuthReady = true;
+            }
+        });
+
+        // Tenta autenticar
+        const authenticate = async () => {
+            try {
+                if (initialAuthToken) {
+                    await signInWithCustomToken(auth, initialAuthToken);
+                } else {
+                    await signInAnonymously(auth);
+                }
+            } catch (error) {
+                console.error("Erro na autenticação:", error);
+                authStatusEl.textContent = `Erro na autenticação: ${error.message}`;
+            }
+        };
+        authenticate();
+
+    } catch (e) {
+        console.error("Erro ao inicializar Firebase:", e);
+        authStatusEl.textContent = `Erro Fatal ao Inicializar o Banco de Dados.`;
+    }
+
+    // Função de Salvar Cadastro no Firestore
+    const saveSurveyor = async (data) => {
+        if (!isAuthReady || !userId) {
+            displayMessage('Erro: Autenticação não concluída. Tente novamente.', 'bg-red-100 text-red-700');
+            return;
+        }
+
+        try {
+            submitButton.disabled = true;
+            submitButton.textContent = 'Salvando...';
+
+            // Caminho público: /artifacts/{appId}/public/data/surveyors
+            const collectionPath = `artifacts/${appId}/public/data/surveyors`;
+            const surveyorsCollection = collection(db, collectionPath);
+
+            await addDoc(surveyorsCollection, {
+                ...data,
+                // Adiciona o campo de data de cadastro automático
+                dataCadastro: serverTimestamp(),
+                // Adiciona metadados do usuário para compliance
+                userId: userId,
+                appId: appId
+            });
+
+            displayMessage('Cadastro de Vistoriador salvo com sucesso!', 'bg-green-100 text-green-700');
+            document.getElementById('cadastroForm').reset();
+        } catch (error) {
+            console.error("Erro ao salvar o documento: ", error);
+            displayMessage(`Erro ao salvar: ${error.message}`, 'bg-red-100 text-red-700');
+        } finally {
+            submitButton.disabled = false;
+            submitButton.textContent = 'Salvar Cadastro';
+        }
+    };
+
+    // Handler do Formulário
+    document.getElementById('cadastroForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+
+        const form = e.target;
+        const formData = new FormData(form);
+        const data = {};
+
+        // Coletar dados do formulário
+        for (let [key, value] of formData.entries()) {
+            data[key] = value.trim();
+        }
+
+        // Validação adicional (simplesmente verificando os campos 'required' do HTML)
+        const requiredFields = ['nome', 'cpfCnpj', 'email', 'telefones', 'cep', 'estado', 'cidade', 'bairro', 'rua', 'numero', 'banco', 'agencia', 'conta', 'titular', 'chavePix', 'emiteNf'];
+        for (const field of requiredFields) {
+            if (!data[field]) {
+                displayMessage('Por favor, preencha todos os campos obrigatórios (*).', 'bg-yellow-100 text-yellow-700');
+                return;
+            }
+        }
+
+        saveSurveyor(data);
+    });
+
+    // Função para exibir mensagens na caixa de mensagem
+    function displayMessage(message, styleClass) {
+        messageBox.textContent = message;
+        messageBox.className = `text-center p-3 rounded-lg ${styleClass}`;
+        messageBox.classList.remove('hidden');
+        setTimeout(() => {
+            messageBox.classList.add('hidden');
+        }, 5000);
+    }
+
+    // ----------------------------------------------------------------------
+    // PAINEL ADMINISTRATIVO E EXPORTAÇÃO
+    // ----------------------------------------------------------------------
+
+    // Função para configurar o listener de dados em tempo real (onSnapshot)
+    function setupFirestoreListener() {
+        if (!isAuthReady || !userId) {
+             console.log("Firestore Listener adiado: Autenticação não pronta.");
+             return;
+        }
+
+        // Caminho público: /artifacts/{appId}/public/data/surveyors
+        const collectionPath = `artifacts/${appId}/public/data/surveyors`;
+        const q = query(collection(db, collectionPath));
+
+        // Exibe mensagem de carregamento ao iniciar o listener
+        loadingMessageEl.classList.remove('hidden');
+        noDataMessageEl.classList.add('hidden');
+        tableBodyEl.innerHTML = ''; // Limpa a tabela antes de carregar
+
+        onSnapshot(q, (snapshot) => {
+            loadingMessageEl.classList.add('hidden');
+            allSurveyorsData = [];
+            const estados = new Set();
+            const cidades = new Set();
+
+            snapshot.forEach((doc) => {
+                const docData = doc.data();
+                allSurveyorsData.push({ id: doc.id, ...docData });
+                if (docData.estado) estados.add(docData.estado);
+                if (docData.cidade) cidades.add(docData.cidade);
+            });
+            
+            // Atualiza os filtros de Estado e Cidade
+            updateFilterOptions(filterEstadoEl, estados);
+            // O filtro de cidade será atualizado dinamicamente com base no estado selecionado
+            updateCityFilterOptions();
+
+            // Renderiza a tabela com todos os dados inicialmente ou com os filtros aplicados
+            applyFiltersAndRenderTable();
+
+        }, (error) => {
+            console.error("Erro ao ouvir dados do Firestore: ", error);
+            loadingMessageEl.classList.add('hidden');
+            noDataMessageEl.textContent = "Erro ao carregar dados. Verifique a conexão ou as permissões.";
+            noDataMessageEl.classList.remove('hidden');
+        });
+    }
+    
+    // Atualiza as opções de cidade com base no estado selecionado
+    function updateCityFilterOptions() {
+        const selectedEstado = filterEstadoEl.value;
+        const cidades = new Set();
+        
+        // Filtra as cidades pertencentes ao estado selecionado (ou todas se nenhum estado for selecionado)
+        allSurveyorsData.forEach(surveyor => {
+            if (!selectedEstado || surveyor.estado === selectedEstado) {
+                if (surveyor.cidade) cidades.add(surveyor.cidade);
+            }
+        });
+        
+        updateFilterOptions(filterCidadeEl, cidades);
+    }
+
+    // Preenche as opções de um filtro <select>
+    function updateFilterOptions(selectEl, optionsSet) {
+        const selectedValue = selectEl.value;
+        const defaultOption = selectEl.querySelector('option[value=""]').outerHTML;
+        selectEl.innerHTML = defaultOption;
+        
+        const sortedOptions = Array.from(optionsSet).sort((a, b) => a.localeCompare(b));
+        sortedOptions.forEach(option => {
+            const optionEl = document.createElement('option');
+            optionEl.value = option;
+            optionEl.textContent = option;
+            selectEl.appendChild(optionEl);
+        });
+
+        // Tenta manter a opção selecionada
+        if (sortedOptions.includes(selectedValue)) {
+            selectEl.value = selectedValue;
+        }
+    }
+
+    // Aplica os filtros e renderiza a tabela
+    function applyFiltersAndRenderTable() {
+        const filterEstado = filterEstadoEl.value;
+        const filterCidade = filterCidadeEl.value;
+        const filterNf = filterNfEl.value;
+        
+        // Garante que o filtro de cidade seja atualizado se o estado mudar
+        updateCityFilterOptions();
+
+        const filteredData = allSurveyorsData.filter(surveyor => {
+            // Filtro por Estado
+            if (filterEstado && surveyor.estado !== filterEstado) return false;
+            // Filtro por Cidade
+            if (filterCidade && surveyor.cidade !== filterCidade) return false;
+            // Filtro por Nota Fiscal
+            if (filterNf && surveyor.emiteNf !== filterNf) return false;
+            return true;
+        });
+
+        renderTable(filteredData);
+    }
+
+    // Adiciona listeners para os filtros
+    filterEstadoEl.addEventListener('change', applyFiltersAndRenderTable);
+    filterCidadeEl.addEventListener('change', applyFiltersAndRenderTable);
+    filterNfEl.addEventListener('change', applyFiltersAndRenderTable);
+
+    // Função para limpar filtros
+    window.clearFilters = () => {
+        filterEstadoEl.value = '';
+        filterCidadeEl.value = '';
+        filterNfEl.value = '';
+        applyFiltersAndRenderTable();
+    };
+
+
+    // Função para excluir um vistoriador do Firestore
+    window.deleteSurveyor = async (docId) => {
+        if (!isAuthReady || !userId) {
+            displayMessage('Erro: Autenticação não concluída.', 'bg-red-100 text-red-700');
+            return;
+        }
+        
+        // Em um ambiente real, um modal de confirmação personalizado deveria ser usado aqui,
+        // mas para fins de demonstração, a ação é executada diretamente.
+        
+        try {
+            // Referência para o documento a ser excluído
+            const docRef = doc(db, `artifacts/${appId}/public/data/surveyors`, docId);
+            await deleteDoc(docRef);
+            
+            // O onSnapshot garante que a tabela seja atualizada automaticamente
+            displayMessage('Cadastro excluído com sucesso!', 'bg-green-100 text-green-700');
+        } catch (error) {
+            console.error("Erro ao excluir o documento: ", error);
+            displayMessage(`Erro ao excluir: ${error.message}`, 'bg-red-100 text-red-700');
+        }
+    };
+
+
+    // Função para renderizar a tabela HTML
+    function renderTable(data) {
+        tableBodyEl.innerHTML = '';
+        totalCountEl.textContent = data.length;
+
+        if (data.length === 0) {
+            noDataMessageEl.classList.remove('hidden');
+            return;
+        }
+        noDataMessageEl.classList.add('hidden');
+
+        // Ordena os dados pela data de cadastro (mais recentes primeiro), garantindo que
+        // `dataCadastro` existe antes de acessar `seconds`.
+        data.sort((a, b) => {
+            const dateA = a.dataCadastro?.seconds || 0;
+            const dateB = b.dataCadastro?.seconds || 0;
+            return dateB - dateA;
+        });
+
+        data.forEach((surveyor) => {
+            const row = tableBodyEl.insertRow();
+            row.classList.add('hover:bg-gray-50', 'transition-colors');
+
+            // Formatação da Data
+            const date = surveyor.dataCadastro ? 
+                         new Date(surveyor.dataCadastro.seconds * 1000).toLocaleDateString('pt-BR') : 
+                         'N/A';
+            
+            // Estilo para Nota Fiscal
+            const nfBadge = surveyor.emiteNf === 'Sim'
+                ? '<span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">Sim</span>'
+                : '<span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800">Não</span>';
+
+            row.innerHTML = `
+                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${surveyor.nome || 'N/A'}</td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${surveyor.cpfCnpj || 'N/A'}</td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${surveyor.email || 'N/A'}</td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm">${nfBadge}</td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${surveyor.cidade || 'N/A'} / ${surveyor.estado || 'N/A'}</td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${date}</td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                    <button onclick="deleteSurveyor('${surveyor.id}')" 
+                            class="text-red-600 hover:text-white transition-colors bg-red-100 hover:bg-red-600 p-2 rounded-lg text-xs font-bold shadow-md">
+                        Excluir
+                    </button>
+                </td>
+            `;
+        });
+    }
+
+    // Função para Exportar para Excel
+    window.exportToExcel = () => {
+        if (allSurveyorsData.length === 0) {
+            displayMessage('Não há dados para exportar. Cadastre um vistoriador primeiro.', 'bg-yellow-100 text-yellow-700');
+            return;
+        }
+
+        const dataToExport = allSurveyorsData.map(d => {
+            const date = d.dataCadastro ? new Date(d.dataCadastro.seconds * 1000).toLocaleDateString('pt-BR') : 'N/A';
+            
+            // Mapeamento dos campos para a planilha
+            return {
+                "Data de Cadastro": date,
+                "Nome Completo": d.nome || '',
+                "CPF ou CNPJ": d.cpfCnpj || '',
+                "Telefones": d.telefones || '',
+                "E-mail": d.email || '',
+                "Emite Nota Fiscal?": d.emiteNf || 'Não Informado',
+                "Lista de CNAEs": d.cnaes || '',
+                "Observações / Detalhes": d.observacoes || '',
+                "Estado": d.estado || '',
+                "Cidade": d.cidade || '',
+                "Bairro": d.bairro || '',
+                "Rua / Avenida": d.rua || '',
+                "Número": d.numero || '',
+                "CEP": d.cep || '',
+                "Banco": d.banco || '',
+                "Agência": d.agencia || '',
+                "Conta": d.conta || '',
+                "Nome do Titular": d.titular || '',
+                "Chave Pix": d.chavePix || '',
+            };
+        });
+
+        const worksheet = XLSX.utils.json_to_sheet(dataToExport);
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, "Vistoriadores");
+        
+        // Gera o arquivo Excel e faz o download
+        XLSX.writeFile(workbook, "Relatorio_Vistoriadores.xlsx");
+    };
+
+    // Inicia na seção de cadastro
+    window.showSection('cadastro');
+</script>
+
+</body>
+</html>
